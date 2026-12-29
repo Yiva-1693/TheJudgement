@@ -1,53 +1,52 @@
 package com.yiva.thejudgement;
 
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 
-@Mod.EventBusSubscriber(modid = TheJudgement.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@net.neoforged.fml.common.EventBusSubscriber(modid = TheJudgement.MOD_ID)
 public class Config {
 
     public static final double TICKS_PER_SECOND = 20.0;
 
     // 通用配置实例
     public static final CommonConfig COMMON;
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec SPEC;
 
     static {
         // 使用 Pair 将配置对象与 Spec 绑定
-        final Pair<CommonConfig, ForgeConfigSpec> specPair = new ForgeConfigSpec.Builder().configure(CommonConfig::new);
+        final Pair<CommonConfig, ModConfigSpec> specPair = new ModConfigSpec.Builder().configure(CommonConfig::new);
         COMMON = specPair.getLeft();
         SPEC = specPair.getRight();
     }
 
     // 内部静态类，存放具体配置字段
     public static class CommonConfig {
-        public final ForgeConfigSpec.DoubleValue maxChargeDuration;
+        public final ModConfigSpec.DoubleValue maxChargeDuration;
 
         // ---------- 激光本体基础属性 ----------
-        public final ForgeConfigSpec.DoubleValue beamRadius;          // 光柱半径（格）
+        public final ModConfigSpec.DoubleValue beamRadius;          // 光柱半径（格）
 
         // ---------- 三阶段时间配置（单位：秒） ----------
-        public final ForgeConfigSpec.DoubleValue chargeTime;          // 第一阶段前摇时长
-        public final ForgeConfigSpec.DoubleValue firingTime;          // 第二阶段持续时长
-        public final ForgeConfigSpec.DoubleValue dissipateTime;       // 第三阶段消散时长
+        public final ModConfigSpec.DoubleValue chargeTime;          // 第一阶段前摇时长
+        public final ModConfigSpec.DoubleValue firingTime;          // 第二阶段持续时长
+        public final ModConfigSpec.DoubleValue dissipateTime;       // 第三阶段消散时长
 
         // ---------- 左键轰炸模式 ----------
-        public final ForgeConfigSpec.DoubleValue chaseSpeed; // 潜行左键追踪生物速度（格/秒）
-        public final ForgeConfigSpec.DoubleValue bombSphereInitRadius; // 瞄准球初始半径
-        public final ForgeConfigSpec.DoubleValue bombSphereGrowRate;   // 瞄准球每秒增长半径
-        public final ForgeConfigSpec.DoubleValue bombMaxChargeTime;    // 最大蓄力时间（超时自动取消）
-        public final ForgeConfigSpec.DoubleValue bombTargetMaxRange;
+        public final ModConfigSpec.DoubleValue chaseSpeed; // 潜行左键追踪生物速度（格/秒）
+        public final ModConfigSpec.DoubleValue bombSphereInitRadius; // 瞄准球初始半径
+        public final ModConfigSpec.DoubleValue bombSphereGrowRate;   // 瞄准球每秒增长半径
+        public final ModConfigSpec.DoubleValue bombMaxChargeTime;    // 最大蓄力时间（超时自动取消）
+        public final ModConfigSpec.DoubleValue bombTargetMaxRange;
 
         // ---------- 右键扫射模式 ----------
-        public final ForgeConfigSpec.DoubleValue sweepCircleRadius;    // 水平参考圆半径
-        public final ForgeConfigSpec.DoubleValue sweepTrackSpeed;      // 第一阶段追踪速度（格/秒）
-        public final ForgeConfigSpec.DoubleValue sweepFireSpeed;       // 第二阶段飞行速度（格/秒）
-        public final ForgeConfigSpec.DoubleValue sweepMinDistance;     // 最小安全距离（小于则取消）
+        public final ModConfigSpec.DoubleValue sweepCircleRadius;    // 水平参考圆半径
+        public final ModConfigSpec.DoubleValue sweepTrackSpeed;      // 第一阶段追踪速度（格/秒）
+        public final ModConfigSpec.DoubleValue sweepFireSpeed;       // 第二阶段飞行速度（格/秒）
+        public final ModConfigSpec.DoubleValue sweepMinDistance;     // 最小安全距离（小于则取消）
 
-        public CommonConfig(ForgeConfigSpec.Builder builder) {
+        public CommonConfig(ModConfigSpec.Builder builder) {
             builder.push("beam_core");
             beamRadius = builder
                     .comment("光柱半径（格）")

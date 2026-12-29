@@ -6,13 +6,10 @@ import com.yiva.thejudgement.item.ModItems;
 import com.yiva.thejudgement.network.ModMessages;
 import com.yiva.thejudgement.recipe.ModRecipes;
 import com.yiva.thejudgement.sound.ModSounds;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModLoadingContext;
+import net.neoforged.bus.api.IEventBus;
 import com.yiva.thejudgement.particle.ModParticles;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -24,11 +21,10 @@ public class TheJudgement {
     // 日志记录器
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
 
-    public TheJudgement() {
-        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+    public TheJudgement(IEventBus modEventBus, net.neoforged.fml.ModContainer container) {
 
         // 注册配置文件
-        ModLoadingContext.get().registerConfig(
+        container.registerConfig(
                 ModConfig.Type.COMMON,
                 Config.SPEC,
                 MOD_ID + "-common.toml"
@@ -45,11 +41,9 @@ public class TheJudgement {
         ModEntities.register(modEventBus);
         // 音效
         ModSounds.register(modEventBus);
-        // 网络（不依赖modEventBus，直接静态调用）
-        ModMessages.register();
+        // 在模组事件总线上注册网络包
+        modEventBus.addListener(ModMessages::register);
         ModParticles.register(modEventBus);
-        // 注册通用事件总线（服务端/客户端事件监听）
-        MinecraftForge.EVENT_BUS.register(this);
 
         LOGGER.info("The Judgement mod has been initialized!");
     }

@@ -1,22 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "BCB",
-    "CAC",
-    "BCB"
+    "CBC",
+    "BAB",
+    "CBC"
   ],
   "key": {
     "A": {
       "item": "thejudgement:energy_core"
     },
     "B": {
-      "item": "minecraft:amethyst_shard"
+      "item": "minecraft:redstone"
     },
     "C": {
-      "item": "minecraft:end_crystal"
+      "item": "minecraft:diamond"
     }
   },
   "result": {
-    "item": "thejudgement:phase_tuner"
+    "id": "thejudgement:amplifier_core"
   }
 }

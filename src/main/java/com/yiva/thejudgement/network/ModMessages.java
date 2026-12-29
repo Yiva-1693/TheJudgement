@@ -1,36 +1,20 @@
 package com.yiva.thejudgement.network;
 
-import com.yiva.thejudgement.TheJudgement;
+import com.yiva.thejudgement.api.JudgementAPI.Sync;
 import com.yiva.thejudgement.network.packet.BeamControlC2SPacket;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public class ModMessages {
-
-    private static final String PROTOCOL_VERSION = "1.0";
-    public static final SimpleChannel CHANNEL =
-            NetworkRegistry.newSimpleChannel(
-                    new ResourceLocation(TheJudgement.MOD_ID, "main"),
-                    () -> PROTOCOL_VERSION,
-                    PROTOCOL_VERSION::equals,
-                    PROTOCOL_VERSION::equals
-            );
-
-    private static int packetId = 0;
-
-    public static void register() {
-        CHANNEL.registerMessage(
-                packetId++,
-                BeamControlC2SPacket.class,
-                BeamControlC2SPacket::encode,
-                BeamControlC2SPacket::decode,
-                BeamControlC2SPacket::handle
-        );
-        TheJudgement.LOGGER.info("Network messages registered!");
+    public static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar("2")
+            .playToServer(BeamControlC2SPacket.TYPE,StreamCodec.ofMember(BeamControlC2SPacket::encode,BeamControlC2SPacket::decode),
+                    (packet,ctx)->packet.handle((ServerPlayer)ctx.player()))
+            .playToClient(Sync.TYPE,StreamCodec.ofMember(Sync::encode,Sync::decode),(packet,ctx)->packet.handle());
     }
-
     public static void sendToServer(BeamControlC2SPacket packet) {
-        CHANNEL.sendToServer(packet);
+        PacketDistributor.sendToServer(packet);
     }
 }

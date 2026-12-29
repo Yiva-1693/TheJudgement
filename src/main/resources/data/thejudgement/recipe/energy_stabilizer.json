@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "CBC",
-    "BAB",
+    "CAC",
     "CBC"
   ],
   "key": {
@@ -10,13 +10,13 @@
       "item": "thejudgement:energy_core"
     },
     "B": {
-      "item": "minecraft:redstone"
+      "item": "minecraft:redstone_block"
     },
     "C": {
-      "item": "minecraft:diamond"
+      "item": "minecraft:glass"
     }
   },
   "result": {
-    "item": "thejudgement:amplifier_core"
+    "id": "thejudgement:energy_stabilizer"
   }
 }

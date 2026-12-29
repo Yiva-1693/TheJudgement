@@ -7,7 +7,7 @@
     "item": "thejudgement:the_judgement"
   },
   "addition": {
-    "item": "thejudgement:amplifier_core"
+    "item": "thejudgement:phase_tuner"
   },
-  "upgrade": "amplifier"
+  "upgrade": "phase_tuner"
 }

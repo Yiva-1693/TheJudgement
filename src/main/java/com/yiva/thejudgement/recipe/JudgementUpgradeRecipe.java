@@ -1,21 +1,14 @@
 package com.yiva.thejudgement.recipe;
 
-import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import com.yiva.thejudgement.item.JudgementStaffItem;
 import com.yiva.thejudgement.item.ModItems;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
 
 public final class JudgementUpgradeRecipe extends SmithingTransformRecipe {
 
@@ -25,13 +18,12 @@ public final class JudgementUpgradeRecipe extends SmithingTransformRecipe {
     private final JudgementStaffItem.UpgradeType upgradeType;
 
     public JudgementUpgradeRecipe(
-            ResourceLocation id,
             Ingredient template,
             Ingredient base,
             Ingredient addition,
             JudgementStaffItem.UpgradeType upgradeType
     ) {
-        super(id, template, base, addition, new ItemStack(ModItems.JUDGEMENT_STAFF.get()));
+        super(template, base, addition, new ItemStack(ModItems.JUDGEMENT_STAFF.get()));
         this.template = template;
         this.base = base;
         this.addition = addition;
@@ -39,14 +31,14 @@ public final class JudgementUpgradeRecipe extends SmithingTransformRecipe {
     }
 
     @Override
-    public boolean matches(Container container, Level level) {
+    public boolean matches(net.minecraft.world.item.crafting.SmithingRecipeInput container, Level level) {
         return super.matches(container, level)
                 && JudgementStaffItem.getUpgradeLevel(container.getItem(1), upgradeType)
                 < JudgementStaffItem.MAX_UPGRADE_LEVEL;
     }
 
     @Override
-    public ItemStack assemble(Container container, RegistryAccess registryAccess) {
+    public ItemStack assemble(net.minecraft.world.item.crafting.SmithingRecipeInput container, net.minecraft.core.HolderLookup.Provider registryAccess) {
         ItemStack result = container.getItem(1).copy();
         result.setCount(1);
         if (!JudgementStaffItem.applyUpgrade(result, upgradeType)) {
@@ -62,33 +54,24 @@ public final class JudgementUpgradeRecipe extends SmithingTransformRecipe {
 
     public static final class Serializer implements RecipeSerializer<JudgementUpgradeRecipe> {
 
-        @Override
-        public JudgementUpgradeRecipe fromJson(ResourceLocation id, JsonObject json) {
-            Ingredient template = Ingredient.fromJson(GsonHelper.getAsJsonObject(json, "template"));
-            Ingredient base = Ingredient.fromJson(GsonHelper.getAsJsonObject(json, "base"));
-            Ingredient addition = Ingredient.fromJson(GsonHelper.getAsJsonObject(json, "addition"));
-            JudgementStaffItem.UpgradeType upgradeType = parseUpgradeType(
-                    GsonHelper.getAsString(json, "upgrade")
-            );
-            return new JudgementUpgradeRecipe(id, template, base, addition, upgradeType);
-        }
+        private static final com.mojang.serialization.MapCodec<JudgementUpgradeRecipe> CODEC =
+                com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(i -> i.group(
+                    Ingredient.CODEC_NONEMPTY.fieldOf("template").forGetter(r -> r.template),
+                    Ingredient.CODEC_NONEMPTY.fieldOf("base").forGetter(r -> r.base),
+                    Ingredient.CODEC_NONEMPTY.fieldOf("addition").forGetter(r -> r.addition),
+                    com.mojang.serialization.Codec.STRING.xmap(Serializer::parseUpgradeType,
+                        type -> type.name().toLowerCase(java.util.Locale.ROOT)).fieldOf("upgrade").forGetter(r -> r.upgradeType)
+                ).apply(i,JudgementUpgradeRecipe::new));
 
-        @Nullable
-        @Override
-        public JudgementUpgradeRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-            Ingredient template = Ingredient.fromNetwork(buffer);
-            Ingredient base = Ingredient.fromNetwork(buffer);
-            Ingredient addition = Ingredient.fromNetwork(buffer);
-            JudgementStaffItem.UpgradeType upgradeType = buffer.readEnum(JudgementStaffItem.UpgradeType.class);
-            return new JudgementUpgradeRecipe(id, template, base, addition, upgradeType);
-        }
-
-        @Override
-        public void toNetwork(FriendlyByteBuf buffer, JudgementUpgradeRecipe recipe) {
-            recipe.template.toNetwork(buffer);
-            recipe.base.toNetwork(buffer);
-            recipe.addition.toNetwork(buffer);
-            buffer.writeEnum(recipe.upgradeType);
+        @Override public com.mojang.serialization.MapCodec<JudgementUpgradeRecipe> codec(){return CODEC;}
+        @Override public net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf,JudgementUpgradeRecipe> streamCodec(){
+            return net.minecraft.network.codec.StreamCodec.composite(
+                Ingredient.CONTENTS_STREAM_CODEC, r -> r.template,
+                Ingredient.CONTENTS_STREAM_CODEC, r -> r.base,
+                Ingredient.CONTENTS_STREAM_CODEC, r -> r.addition,
+                net.minecraft.network.codec.ByteBufCodecs.idMapper(i -> JudgementStaffItem.UpgradeType.values()[i],
+                    JudgementStaffItem.UpgradeType::ordinal), r -> r.upgradeType,
+                JudgementUpgradeRecipe::new);
         }
 
         private static JudgementStaffItem.UpgradeType parseUpgradeType(String name) {

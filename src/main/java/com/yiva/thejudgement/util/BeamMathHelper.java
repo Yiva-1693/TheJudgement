@@ -1,6 +1,5 @@
 package com.yiva.thejudgement.util;
 
-import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.entity.LivingEntity;

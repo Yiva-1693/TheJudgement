@@ -16,26 +16,25 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 
 /**
  * Draws the emissive beam overlay and contact flare after translucent world and weather rendering.
  */
-@Mod.EventBusSubscriber(modid = TheJudgement.MOD_ID, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = TheJudgement.MOD_ID, value = Dist.CLIENT)
 public final class BeamLateEffectRenderer {
 
     private static final double MAX_RENDER_DISTANCE_SQR = 192.0 * 192.0;
     private static final int GLOW_SEGMENTS = 32;
     private static final ResourceLocation WHITE_BEAM_TEXTURE =
-            new ResourceLocation(TheJudgement.MOD_ID, "textures/entity/white_beam.png");
+            ResourceLocation.fromNamespaceAndPath(TheJudgement.MOD_ID, "textures/entity/white_beam.png");
     private static final ResourceLocation SURFACE_TEXTURE =
-            new ResourceLocation(TheJudgement.MOD_ID, "textures/entity/surface.png");
+            ResourceLocation.fromNamespaceAndPath(TheJudgement.MOD_ID, "textures/entity/surface.png");
     private static final ResourceLocation BEAM_TEXTURE =
-            new ResourceLocation(TheJudgement.MOD_ID, "textures/entity/abyss_laser_beam_single.png");
+            ResourceLocation.fromNamespaceAndPath(TheJudgement.MOD_ID, "textures/entity/abyss_laser_beam_single.png");
 
     private BeamLateEffectRenderer() {
     }
@@ -64,7 +63,7 @@ public final class BeamLateEffectRenderer {
                     continue;
                 }
 
-                renderLateBeam(beam, impact, cameraPos, event.getPartialTick());
+                renderLateBeam(beam, impact, cameraPos, event.getPartialTick().getGameTimeDeltaPartialTick(false));
                 renderImpactFlare(event, beam, impact, cameraPos, 1.0, 0.0);
                 int surfaceIndex = 0;
                 for (Vec3 surface : BeamParticleController.getSurfacePositions(beam)) {
@@ -122,7 +121,7 @@ public final class BeamLateEffectRenderer {
     private static void renderImpactFlare(RenderLevelStageEvent event, BeamEntity beam,
                                           Vec3 impact, Vec3 cameraPos,
                                           double sizeScale, double timeOffset) {
-        float partialTick = event.getPartialTick();
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double intensity = getEffectIntensity(beam, partialTick);
         double radius = Math.max(1.4, getVisualRadius(beam, partialTick) * 4)
                 * intensity * sizeScale;
@@ -168,7 +167,7 @@ public final class BeamLateEffectRenderer {
             addTexturedVerticalQuad(builder, matrix, height, tangentX, tangentZ,
                     innerRadius, outerRadius, alpha);
         }
-        Tesselator.getInstance().end();
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     private static void addTexturedVerticalQuad(BufferBuilder builder, Matrix4f matrix, double height,
@@ -178,10 +177,10 @@ public final class BeamLateEffectRenderer {
         float z1 = (float) (tangentZ * fromRadius);
         float x2 = (float) (tangentX * toRadius);
         float z2 = (float) (tangentZ * toRadius);
-        builder.vertex(matrix, x1, 0, z1).uv(0, 1).color(1, 1, 1, alpha).endVertex();
-        builder.vertex(matrix, x2, 0, z2).uv(1, 1).color(1, 1, 1, alpha).endVertex();
-        builder.vertex(matrix, x2, (float) height, z2).uv(1, 0).color(1, 1, 1, alpha).endVertex();
-        builder.vertex(matrix, x1, (float) height, z1).uv(0, 0).color(1, 1, 1, alpha).endVertex();
+        builder.addVertex(matrix, x1, 0, z1).setUv(0, 1).setColor(1, 1, 1, alpha);
+        builder.addVertex(matrix, x2, 0, z2).setUv(1, 1).setColor(1, 1, 1, alpha);
+        builder.addVertex(matrix, x2, (float) height, z2).setUv(1, 0).setColor(1, 1, 1, alpha);
+        builder.addVertex(matrix, x1, (float) height, z1).setUv(0, 0).setColor(1, 1, 1, alpha);
     }
 
     private static double getVisualRadius(BeamEntity beam, float partialTick) {
@@ -211,29 +210,29 @@ public final class BeamLateEffectRenderer {
         BufferBuilder builder = begin(VertexFormat.Mode.QUADS);
         float x = (float) (tangentX * halfWidth);
         float z = (float) (tangentZ * halfWidth);
-        builder.vertex(matrix, -x, 0, -z).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, x, 0, z).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, x, (float) height, z).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, -x, (float) height, -z).color(red, green, blue, alpha).endVertex();
-        Tesselator.getInstance().end();
+        builder.addVertex(matrix, -x, 0, -z).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, x, 0, z).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, x, (float) height, z).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, -x, (float) height, -z).setColor(red, green, blue, alpha);
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     private static void drawRadialGlow(Matrix4f matrix, double radius, boolean horizontal,
                                        float red, float green, float blue, float centerAlpha) {
         BufferBuilder builder = begin(VertexFormat.Mode.TRIANGLE_FAN);
-        builder.vertex(matrix, 0, horizontal ? 0.035f : 0, 0)
-                .color(red, green, blue, centerAlpha).endVertex();
+        builder.addVertex(matrix, 0, horizontal ? 0.035f : 0, 0)
+                .setColor(red, green, blue, centerAlpha);
         for (int i = 0; i <= GLOW_SEGMENTS; i++) {
             double angle = Math.PI * 2.0 * i / GLOW_SEGMENTS;
             float first = (float) (Math.cos(angle) * radius);
             float second = (float) (Math.sin(angle) * radius);
             if (horizontal) {
-                builder.vertex(matrix, first, 0.035f, second).color(red, green, blue, 0).endVertex();
+                builder.addVertex(matrix, first, 0.035f, second).setColor(red, green, blue, 0);
             } else {
-                builder.vertex(matrix, first, second, 0).color(red, green, blue, 0).endVertex();
+                builder.addVertex(matrix, first, second, 0).setColor(red, green, blue, 0);
             }
         }
-        Tesselator.getInstance().end();
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     private static void drawCrossRays(Matrix4f matrix, double length, double halfWidth,
@@ -241,44 +240,42 @@ public final class BeamLateEffectRenderer {
         BufferBuilder builder = begin(VertexFormat.Mode.QUADS);
         addHorizontalRay(builder, matrix, length, halfWidth, red, green, blue, centerAlpha);
         addVerticalRay(builder, matrix, length, halfWidth, red, green, blue, centerAlpha);
-        Tesselator.getInstance().end();
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     private static void addHorizontalRay(BufferBuilder builder, Matrix4f matrix, double length, double halfWidth,
                                          float red, float green, float blue, float alpha) {
-        builder.vertex(matrix, (float) -length, (float) -halfWidth, 0).color(red, green, blue, 0).endVertex();
-        builder.vertex(matrix, 0, (float) -halfWidth, 0).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, 0, (float) halfWidth, 0).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, (float) -length, (float) halfWidth, 0).color(red, green, blue, 0).endVertex();
-        builder.vertex(matrix, 0, (float) -halfWidth, 0).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, (float) length, (float) -halfWidth, 0).color(red, green, blue, 0).endVertex();
-        builder.vertex(matrix, (float) length, (float) halfWidth, 0).color(red, green, blue, 0).endVertex();
-        builder.vertex(matrix, 0, (float) halfWidth, 0).color(red, green, blue, alpha).endVertex();
+        builder.addVertex(matrix, (float) -length, (float) -halfWidth, 0).setColor(red, green, blue, 0);
+        builder.addVertex(matrix, 0, (float) -halfWidth, 0).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, 0, (float) halfWidth, 0).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, (float) -length, (float) halfWidth, 0).setColor(red, green, blue, 0);
+        builder.addVertex(matrix, 0, (float) -halfWidth, 0).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, (float) length, (float) -halfWidth, 0).setColor(red, green, blue, 0);
+        builder.addVertex(matrix, (float) length, (float) halfWidth, 0).setColor(red, green, blue, 0);
+        builder.addVertex(matrix, 0, (float) halfWidth, 0).setColor(red, green, blue, alpha);
     }
 
     private static void addVerticalRay(BufferBuilder builder, Matrix4f matrix, double length, double halfWidth,
                                        float red, float green, float blue, float alpha) {
-        builder.vertex(matrix, (float) -halfWidth, (float) -length, 0).color(red, green, blue, 0).endVertex();
-        builder.vertex(matrix, (float) halfWidth, (float) -length, 0).color(red, green, blue, 0).endVertex();
-        builder.vertex(matrix, (float) halfWidth, 0, 0).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, (float) -halfWidth, 0, 0).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, (float) -halfWidth, 0, 0).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, (float) halfWidth, 0, 0).color(red, green, blue, alpha).endVertex();
-        builder.vertex(matrix, (float) halfWidth, (float) length, 0).color(red, green, blue, 0).endVertex();
-        builder.vertex(matrix, (float) -halfWidth, (float) length, 0).color(red, green, blue, 0).endVertex();
+        builder.addVertex(matrix, (float) -halfWidth, (float) -length, 0).setColor(red, green, blue, 0);
+        builder.addVertex(matrix, (float) halfWidth, (float) -length, 0).setColor(red, green, blue, 0);
+        builder.addVertex(matrix, (float) halfWidth, 0, 0).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, (float) -halfWidth, 0, 0).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, (float) -halfWidth, 0, 0).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, (float) halfWidth, 0, 0).setColor(red, green, blue, alpha);
+        builder.addVertex(matrix, (float) halfWidth, (float) length, 0).setColor(red, green, blue, 0);
+        builder.addVertex(matrix, (float) -halfWidth, (float) length, 0).setColor(red, green, blue, 0);
     }
 
     private static BufferBuilder begin(VertexFormat.Mode mode) {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(mode, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(mode, DefaultVertexFormat.POSITION_COLOR);
         return builder;
     }
 
     private static BufferBuilder beginTextured() {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         return builder;
     }
 

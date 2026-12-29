@@ -1,22 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "CBC",
+    "BCB",
     "CAC",
-    "CBC"
+    "BCB"
   ],
   "key": {
     "A": {
       "item": "thejudgement:energy_core"
     },
     "B": {
-      "item": "minecraft:redstone_block"
+      "item": "minecraft:amethyst_shard"
     },
     "C": {
-      "item": "minecraft:glass"
+      "item": "minecraft:end_crystal"
     }
   },
   "result": {
-    "item": "thejudgement:energy_stabilizer"
+    "id": "thejudgement:phase_tuner"
   }
 }

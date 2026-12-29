@@ -1,5 +1,6 @@
 package com.yiva.thejudgement.item;
 
+import com.yiva.thejudgement.api.JudgementAPI;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -8,11 +9,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,7 +39,7 @@ public class JudgementStaffItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) {
+    public int getUseDuration(ItemStack stack, net.minecraft.world.entity.LivingEntity user) {
         return 200; // 足够长，实际松开时会手动停止
     }
 
@@ -45,7 +47,7 @@ public class JudgementStaffItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
-        if (!hasEnoughEnergy(stack)) {
+        if (JudgementAPI.getEnergy(player, stack) < JudgementAPI.getEnergyCost(player)) {
             return InteractionResultHolder.fail(stack);
         }
 
@@ -67,11 +69,11 @@ public class JudgementStaffItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         super.inventoryTick(stack, level, entity, slotId, isSelected);
-        if (level.isClientSide || !(entity instanceof Player) || level.getGameTime() % 20 != 0) {
+        if (level.isClientSide || !(entity instanceof net.minecraft.server.level.ServerPlayer player) || level.getGameTime() % 20 != 0) {
             return;
         }
 
-        restoreEnergy(stack, getRegenerationPerSecond(stack));
+        JudgementAPI.regenerate(player, stack);
     }
 
     @Override
@@ -80,7 +82,7 @@ public class JudgementStaffItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable(
                 "tooltip.thejudgement.energy",
@@ -136,11 +138,15 @@ public class JudgementStaffItem extends Item {
         return BASE_DAMAGE_PER_TICK + getUpgradeLevel(stack, UpgradeType.PHASE_TUNER) * DAMAGE_PER_LEVEL;
     }
 
+    private static net.minecraft.nbt.CompoundTag data(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag();
+    }
+
     public static int getUpgradeLevel(ItemStack stack, UpgradeType type) {
-        if (!(stack.getItem() instanceof JudgementStaffItem) || !stack.hasTag()) {
+        if (!(stack.getItem() instanceof JudgementStaffItem) || !stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) {
             return 0;
         }
-        return Math.max(0, Math.min(MAX_UPGRADE_LEVEL, stack.getTag().getInt(type.tagName)));
+        return Math.max(0, Math.min(MAX_UPGRADE_LEVEL, data(stack).getInt(type.tagName)));
     }
 
     public static boolean applyUpgrade(ItemStack stack, UpgradeType type) {
@@ -148,7 +154,7 @@ public class JudgementStaffItem extends Item {
         if (!(stack.getItem() instanceof JudgementStaffItem) || currentLevel >= MAX_UPGRADE_LEVEL) {
             return false;
         }
-        stack.getOrCreateTag().putInt(type.tagName, currentLevel + 1);
+        CustomData.update(DataComponents.CUSTOM_DATA,stack,tag -> tag.putInt(type.tagName, currentLevel + 1));
         return true;
     }
 
@@ -169,17 +175,17 @@ public class JudgementStaffItem extends Item {
     }
 
     public static UUID getOrCreateEnergyId(ItemStack stack) {
-        if (!stack.getOrCreateTag().hasUUID(ENERGY_ID_TAG)) {
-            stack.getOrCreateTag().putUUID(ENERGY_ID_TAG, UUID.randomUUID());
+        if (!data(stack).hasUUID(ENERGY_ID_TAG)) {
+            CustomData.update(DataComponents.CUSTOM_DATA,stack,tag -> tag.putUUID(ENERGY_ID_TAG, UUID.randomUUID()));
         }
-        return stack.getOrCreateTag().getUUID(ENERGY_ID_TAG);
+        return data(stack).getUUID(ENERGY_ID_TAG);
     }
 
     public static boolean hasEnergyId(ItemStack stack, UUID energyId) {
         return stack.getItem() instanceof JudgementStaffItem
-                && stack.hasTag()
-                && stack.getTag().hasUUID(ENERGY_ID_TAG)
-                && stack.getTag().getUUID(ENERGY_ID_TAG).equals(energyId);
+                && stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)
+                && data(stack).hasUUID(ENERGY_ID_TAG)
+                && data(stack).getUUID(ENERGY_ID_TAG).equals(energyId);
     }
 
     public enum UpgradeType {

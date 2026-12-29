@@ -17,38 +17,38 @@ import org.joml.Matrix4f;
 public class BeamRenderer extends EntityRenderer<BeamEntity> {
 
     private static final ResourceLocation BEAM_TEXTURE =
-            new ResourceLocation("thejudgement", "textures/entity/abyss_laser_beam_single.png");
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/abyss_laser_beam_single.png");
 
     private static final ResourceLocation[] RIFT_GROW = {
-            new ResourceLocation("thejudgement", "textures/entity/rift/dimensional_rift_grow_0.png"),
-            new ResourceLocation("thejudgement", "textures/entity/rift/dimensional_rift_grow_1.png"),
-            new ResourceLocation("thejudgement", "textures/entity/rift/dimensional_rift_grow_2.png"),
-            new ResourceLocation("thejudgement", "textures/entity/rift/dimensional_rift_grow_3.png")
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/rift/dimensional_rift_grow_0.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/rift/dimensional_rift_grow_1.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/rift/dimensional_rift_grow_2.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/rift/dimensional_rift_grow_3.png")
     };
     private static final ResourceLocation[] RIFT_IDLE = {
-            new ResourceLocation("thejudgement", "textures/entity/rift/dimensional_rift_idle1.png"),
-            new ResourceLocation("thejudgement", "textures/entity/rift/dimensional_rift_idle2.png"),
-            new ResourceLocation("thejudgement", "textures/entity/rift/dimensional_rift_idle3.png"),
-            new ResourceLocation("thejudgement", "textures/entity/rift/dimensional_rift_idle4.png")
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/rift/dimensional_rift_idle1.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/rift/dimensional_rift_idle2.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/rift/dimensional_rift_idle3.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/rift/dimensional_rift_idle4.png")
     };
     private static final ResourceLocation[] PORTAL_GROW = {
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_grow_0.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_grow_1.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_grow_2.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_grow_3.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_grow_4.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_grow_5.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_grow_6.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_grow_7.png")
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_grow_0.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_grow_1.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_grow_2.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_grow_3.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_grow_4.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_grow_5.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_grow_6.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_grow_7.png")
     };
     private static final ResourceLocation[] PORTAL_IDLE = {
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_idle_0.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_idle_1.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_idle_2.png"),
-            new ResourceLocation("thejudgement", "textures/entity/portal/abyss_portal_idle_3.png")
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_idle_0.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_idle_1.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_idle_2.png"),
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/portal/abyss_portal_idle_3.png")
     };
     private static final ResourceLocation AIM_MARKER_TEXTURE =
-            new ResourceLocation("thejudgement", "textures/entity/aim_marker.png");
+            ResourceLocation.fromNamespaceAndPath("thejudgement", "textures/entity/aim_marker.png");
 
     private static final float RIFT_RADIUS = 15.0f;
     private static final float PORTAL_RADIUS = 8.0f;
@@ -183,34 +183,30 @@ public class BeamRenderer extends EntityRenderer<BeamEntity> {
         Matrix4f pose = poseStack.last().pose();
         float half = size;
 
-        consumer.vertex(pose, -half, 0, -half)
-                .color(1f, 1f, 1f, alpha)
-                .uv(0, 0)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(packedLight)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(pose, half, 0, -half)
-                .color(1f, 1f, 1f, alpha)
-                .uv(1, 0)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(packedLight)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(pose, half, 0, half)
-                .color(1f, 1f, 1f, alpha)
-                .uv(1, 1)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(packedLight)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(pose, -half, 0, half)
-                .color(1f, 1f, 1f, alpha)
-                .uv(0, 1)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(packedLight)
-                .normal(0, 1, 0)
-                .endVertex();
+        consumer.addVertex(pose, -half, 0, -half)
+                .setColor(1f, 1f, 1f, alpha)
+                .setUv(0, 0)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(packedLight)
+                .setNormal(0, 1, 0);
+        consumer.addVertex(pose, half, 0, -half)
+                .setColor(1f, 1f, 1f, alpha)
+                .setUv(1, 0)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(packedLight)
+                .setNormal(0, 1, 0);
+        consumer.addVertex(pose, half, 0, half)
+                .setColor(1f, 1f, 1f, alpha)
+                .setUv(1, 1)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(packedLight)
+                .setNormal(0, 1, 0);
+        consumer.addVertex(pose, -half, 0, half)
+                .setColor(1f, 1f, 1f, alpha)
+                .setUv(0, 1)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(packedLight)
+                .setNormal(0, 1, 0);
 
         poseStack.popPose();
     }

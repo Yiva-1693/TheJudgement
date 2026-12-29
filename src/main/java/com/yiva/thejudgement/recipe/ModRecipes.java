@@ -2,17 +2,16 @@ package com.yiva.thejudgement.recipe;
 
 import com.yiva.thejudgement.TheJudgement;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public final class ModRecipes {
 
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
-            DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, TheJudgement.MOD_ID);
+            DeferredRegister.create(net.minecraft.core.registries.Registries.RECIPE_SERIALIZER, TheJudgement.MOD_ID);
 
-    public static final RegistryObject<RecipeSerializer<JudgementUpgradeRecipe>> JUDGEMENT_UPGRADE =
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<JudgementUpgradeRecipe>> JUDGEMENT_UPGRADE =
             RECIPE_SERIALIZERS.register("judgement_upgrade", JudgementUpgradeRecipe.Serializer::new);
 
     private ModRecipes() {
