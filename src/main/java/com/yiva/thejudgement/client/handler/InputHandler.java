@@ -1,5 +1,6 @@
 package com.yiva.thejudgement.client.handler;
 
+import com.yiva.thejudgement.api.JudgementAPI;
 import com.yiva.thejudgement.Config;
 import com.yiva.thejudgement.TheJudgement;
 import com.yiva.thejudgement.entity.BeamEntity;
@@ -35,6 +36,23 @@ public class InputHandler {
     private static int animationTicks = 0;
     private static final int ANIMATION_DURATION = 95; // 与激光总时长一致
 
+    @SubscribeEvent
+    public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        var player = event.getEntity();
+        var stack = event.getItemStack();
+        if (player == null || !(stack.getItem() instanceof JudgementStaffItem)) return;
+        var lines = event.getToolTip();
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line
+                    && line.getKey().equals("tooltip.thejudgement.energy")) {
+                lines.set(i, net.minecraft.network.chat.Component.translatable(line.getKey(),
+                        JudgementAPI.getEnergy(player, stack), JudgementAPI.getMaxEnergy(player, stack))
+                        .withStyle(lines.get(i).getStyle()));
+                break;
+            }
+        }
+    }
+
     // ---------- 鼠标事件 ----------
     @SubscribeEvent
     public static void onMouseInput(InputEvent.MouseButton.Pre event) {
@@ -62,7 +80,8 @@ public class InputHandler {
                     cancelRight(player);
                     return;
                 }
-                if (!JudgementStaffItem.hasEnoughEnergy(mainHand)) return;
+                if (!JudgementAPI.isModeEnabled(player, player.isShiftKeyDown() ? BeamEntity.Mode.BOMB : BeamEntity.Mode.DIRECT_BOMB)
+                        || JudgementAPI.getEnergy(player, mainHand) < JudgementAPI.getEnergyCost(player)) return;
                 if (leftCharging) return;
                 leftPressTick = player.level().getGameTime();
 
@@ -78,7 +97,7 @@ public class InputHandler {
                 } else {
 
                     // 射线检测，忽略流体
-                    double targetRange = Config.getBombTargetMaxRange();
+                    double targetRange = JudgementAPI.getTargetRange(player);
                     HitResult hitResult = player.pick(targetRange, 1.0F, false);
                     if (hitResult instanceof BlockHitResult blockHit) {
                         BlockPos blockPos = blockHit.getBlockPos();
@@ -111,7 +130,8 @@ public class InputHandler {
                     cancelLeft(player);
                     return;
                 }
-                if (!JudgementStaffItem.hasEnoughEnergy(mainHand)) return;
+                if (!JudgementAPI.isModeEnabled(player, BeamEntity.Mode.SWEEP)
+                        || JudgementAPI.getEnergy(player, mainHand) < JudgementAPI.getEnergyCost(player)) return;
                 if (rightCharging) return;
 
                 rightPressTick = player.level().getGameTime();
@@ -151,7 +171,10 @@ public class InputHandler {
         boolean guiOpen = mc.screen != null;
 
         // 如果切换物品或打开 GUI，取消所有蓄力（但不停止音效）
-        if ((!holdingStaff || guiOpen) && (leftCharging || rightCharging)) {
+        boolean banned = (leftCharging && !JudgementAPI.isModeEnabled(player, leftMode))
+                || (rightCharging && !JudgementAPI.isModeEnabled(player, BeamEntity.Mode.SWEEP));
+        if (banned) animationTicks = 0;
+        if ((!holdingStaff || guiOpen || banned) && (leftCharging || rightCharging)) {
             if (leftCharging) cancelLeft(player);
             if (rightCharging) cancelRight(player);
             return;

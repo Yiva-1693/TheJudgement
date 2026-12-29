@@ -1,5 +1,6 @@
 package com.yiva.thejudgement.client.handler;
 
+import com.yiva.thejudgement.api.JudgementAPI;
 import com.yiva.thejudgement.item.JudgementStaffItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -37,7 +38,7 @@ public class PlayerTickHandler {
         boolean holdingStaff = mainHand.getItem() instanceof JudgementStaffItem;
         boolean isUsingStaff = holdingStaff
                 && (InputHandler.isLeftCharging() || InputHandler.isRightCharging());
-        boolean shouldSlowDown = holdingStaff
+        boolean shouldSlowDown = holdingStaff && JudgementAPI.isSlowdownEnabled(player)
                 && InputHandler.shouldApplySlowdown(player.level().getGameTime());
 
         AttributeInstance movementSpeed = player.getAttribute(Attributes.MOVEMENT_SPEED);

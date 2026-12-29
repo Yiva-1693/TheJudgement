@@ -1,5 +1,6 @@
 package com.yiva.thejudgement.entity;
 
+import com.yiva.thejudgement.api.JudgementAPI;
 import com.yiva.thejudgement.Config;
 import com.yiva.thejudgement.TheJudgement;
 import com.yiva.thejudgement.item.JudgementStaffItem;
@@ -11,6 +12,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -67,6 +69,46 @@ public class BeamEntity extends Entity {
     // 光束缓存
     public static final Map<UUID, BeamEntity> CHARGING_BEAMS = new HashMap<>();
 
+    private static final Map<UUID, java.util.Set<BeamEntity>> ACTIVE = new HashMap<>();
+
+    public static boolean hasActiveBeam(UUID id) {
+        return ACTIVE.getOrDefault(id, java.util.Set.of()).stream().anyMatch(b -> !b.isRemoved());
+    }
+
+    public static void cancelMode(UUID id, Mode mode) {
+        for (BeamEntity beam : List.copyOf(ACTIVE.getOrDefault(id, java.util.Set.of()))) {
+            if (beam.mode == mode) {
+                if (CHARGING_BEAMS.get(id) == beam) setKeyState(id, mode != Mode.SWEEP, false);
+                beam.cancelBeam();
+            }
+        }
+    }
+
+    public static void clearInput(UUID id) {
+        for (Mode mode : Mode.values()) cancelMode(id, mode);
+        LEFT_KEY_DOWN.remove(id);
+        RIGHT_KEY_DOWN.remove(id);
+        CHARGING_BEAMS.remove(id);
+    }
+
+    @Override
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if (!level().isClientSide && ownerUUID != null) {
+            ACTIVE.computeIfAbsent(ownerUUID, key -> new java.util.HashSet<>()).add(this);
+        }
+    }
+
+    @Override
+    public void onRemovedFromWorld() {
+        if (!level().isClientSide && ownerUUID != null) {
+            CHARGING_BEAMS.remove(ownerUUID, this);
+            var beams = ACTIVE.get(ownerUUID);
+            if (beams != null && beams.remove(this) && beams.isEmpty()) ACTIVE.remove(ownerUUID);
+        }
+        super.onRemovedFromWorld();
+    }
+
     private UUID ownerUUID;
     private Mode mode;
     private Phase phase;
@@ -74,6 +116,11 @@ public class BeamEntity extends Entity {
     private Vec3 moveDirection;
     private int phaseTimer;
     private int totalLifeTicks;
+    private double baseRadius = Config.getBeamRadius();
+    private double chargeTime = Config.getChargeTime();
+    private double firingTime = Config.getFiringTime();
+    private int paidCost = JudgementStaffItem.ENERGY_COST;
+    private boolean refundAllowed = true;
     private double currentRadius;
     private int damagePerTick;
     private boolean hasRefundedEnergy = false;
@@ -88,7 +135,7 @@ public class BeamEntity extends Entity {
         this.phase = Phase.CHARGING;
         this.phaseTimer = 0;
         this.totalLifeTicks = 0;
-        this.currentRadius = Config.getBeamRadius();
+        this.currentRadius = baseRadius;
         this.damagePerTick = JudgementStaffItem.BASE_DAMAGE_PER_TICK;
         this.moveDirection = Vec3.ZERO;
         this.noPhysics = true;
@@ -146,6 +193,17 @@ public class BeamEntity extends Entity {
         this.sourceStaffId = sourceStaffId;
     }
 
+    public void configure(ServerPlayer player, ItemStack staff, int cost) {
+        paidCost = cost;
+        refundAllowed = JudgementAPI.isHitRefundEnabled(player);
+        damagePerTick = JudgementAPI.getDamagePerTick(player, staff);
+        chargeTime = JudgementAPI.getChargeTime(player);
+        firingTime = JudgementAPI.getFiringTime(player);
+        baseRadius = JudgementAPI.getBeamRadius(player);
+        currentRadius = baseRadius;
+        entityData.set(RADIUS, (float) baseRadius);
+    }
+
     public void setDamagePerTick(int damagePerTick) {
         this.damagePerTick = Math.max(
                 JudgementStaffItem.BASE_DAMAGE_PER_TICK,
@@ -174,7 +232,7 @@ public class BeamEntity extends Entity {
         entityData.set(PHASE, phase.ordinal());
         phaseTimer = 0;
         entityData.set(PHASE_TIMER, 0);
-        currentRadius = Config.getBeamRadius();
+        currentRadius = baseRadius;
         entityData.set(RADIUS, (float) currentRadius);
         updateBottomY();
 
@@ -257,7 +315,7 @@ public class BeamEntity extends Entity {
             }
         }
 
-        int chargeTicks = (int) (Config.getChargeTime() * 20);
+        int chargeTicks = (int) (chargeTime * 20);
         if (phaseTimer >= chargeTicks && mode != Mode.BOMB) {
             phase = Phase.CHARGED_WAIT;
             entityData.set(PHASE, phase.ordinal());
@@ -277,7 +335,7 @@ public class BeamEntity extends Entity {
             }
         }
 
-        int chargeTick = (int) (Config.getChargeTime() * 20);
+        int chargeTick = (int) (chargeTime * 20);
         if (phaseTimer >= chargeTick && ((mode == Mode.BOMB) || (mode == Mode.DIRECT_BOMB))) {
             // 潜行轰炸模式没有等待阶段，直接进入发射
             enterFiringPhase();
@@ -320,7 +378,7 @@ public class BeamEntity extends Entity {
         if (!(BeamEntity.isKeyDown(ownerUUID, true)||BeamEntity.isKeyDown(ownerUUID, false)) )
             CHARGING_BEAMS.remove(ownerUUID, this);
         phaseTimer++;
-        currentRadius = Config.getBeamRadius();
+        currentRadius = baseRadius;
         entityData.set(RADIUS, (float) currentRadius);
         // 潜行轰炸模式：继续向最后目标移动
         if (mode == Mode.BOMB && fixedTargetPos != null) {
@@ -341,7 +399,7 @@ public class BeamEntity extends Entity {
         updateBottomY();
         applyDamage();
 
-        int firingTicks = (int) (Config.getFiringTime() * 20);
+        int firingTicks = (int) (firingTime * 20);
         if (phaseTimer >= firingTicks) {
             phase = Phase.DISSIPATING;
             entityData.set(PHASE, phase.ordinal());
@@ -356,7 +414,7 @@ public class BeamEntity extends Entity {
         phaseTimer++;
         double progress = (double) phaseTimer / (int) (Config.getDissipateTime() * 20);
         double shrinkFactor = (progress-1)*(progress-1)*(1-progress);
-        currentRadius = Config.getBeamRadius() * Math.max(0, shrinkFactor);
+        currentRadius = baseRadius * Math.max(0, shrinkFactor);
         entityData.set(RADIUS, (float) currentRadius);
 
         // 潜行轰炸模式：继续向最后目标移动
@@ -414,6 +472,7 @@ public class BeamEntity extends Entity {
 
         for (Entity entity : entities) {
             if (entity.getUUID().equals(ownerUUID)) continue;
+            if (!JudgementAPI.isFriendlyFireEnabled(owner) && owner.isAlliedTo(entity)) continue;
 
             Vec3 entityPos = entity.position();
             if (BeamMathHelper.isPointInsideVerticalCylinder(entityPos, cylinderBase, cylinderHeight, currentRadius)
@@ -422,7 +481,7 @@ public class BeamEntity extends Entity {
                 if (phase == Phase.FIRING) {
                     damage = damagePerTick;
                 } else {
-                    double ratio = currentRadius / Config.getBeamRadius();
+                    double ratio = currentRadius / baseRadius;
                     damage = (float) (damagePerTick * ratio);
                     if (damage < 0.5) damage = 0;
                 }
@@ -436,8 +495,9 @@ public class BeamEntity extends Entity {
                         spawnHitParticles(living);
                     }
 
-                    // 直接轰炸模式：命中生物时向实际发动本次攻击的法杖返还100点能量。
-                    if (mode == Mode.DIRECT_BOMB && phase == Phase.FIRING && !hasRefundedEnergy) {
+                    // 直接轰炸模式：命中生物时向实际发动本次攻击的法杖返还实际消耗的能量。
+                    if (mode == Mode.DIRECT_BOMB && phase == Phase.FIRING && !hasRefundedEnergy
+                            && refundAllowed && JudgementAPI.isHitRefundEnabled(owner)) {
                         hasRefundedEnergy = restoreSourceStaffEnergy(owner);
                     }
                 }
@@ -460,13 +520,13 @@ public class BeamEntity extends Entity {
     }
 
     private boolean restoreSourceStaffEnergy(Player owner) {
-        if (sourceStaffId == null) {
+        if (sourceStaffId == null || !(owner instanceof ServerPlayer player)) {
             return false;
         }
         for (int slot = 0; slot < owner.getInventory().getContainerSize(); slot++) {
             ItemStack stack = owner.getInventory().getItem(slot);
             if (JudgementStaffItem.hasEnergyId(stack, sourceStaffId)) {
-                JudgementStaffItem.restoreEnergy(stack, JudgementStaffItem.ENERGY_COST);
+                JudgementAPI.restoreEnergy(player, stack, paidCost);
                 return true;
             }
         }
@@ -517,7 +577,7 @@ public class BeamEntity extends Entity {
         Vec3 center = position();
         double bottomY = Math.min(getBeamBottomY(), center.y);
         double topY = Math.max(getRiftY(), center.y);
-        double horizontalPadding = Math.max(16.0, Config.getBeamRadius() + 2.0);
+        double horizontalPadding = Math.max(16.0, getCurrentRadius() + 2.0);
         return new AABB(
                 center.x - horizontalPadding, bottomY - 1.0, center.z - horizontalPadding,
                 center.x + horizontalPadding, topY + 1.0, center.z + horizontalPadding

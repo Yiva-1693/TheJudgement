@@ -1,5 +1,6 @@
 package com.yiva.thejudgement.network.packet;
 
+import com.yiva.thejudgement.api.JudgementAPI;
 import com.yiva.thejudgement.Config;
 import com.yiva.thejudgement.TheJudgement;
 import com.yiva.thejudgement.entity.BeamEntity;
@@ -118,11 +119,14 @@ public class BeamControlC2SPacket {
 
             ServerLevel level = (ServerLevel) player.level();
 
+            if (!JudgementAPI.isModeEnabled(player, mode)) return;
             switch (action) {
                 case START_CHARGE -> {
+                    if (!JudgementAPI.isRapidFireEnabled(player) && BeamEntity.hasActiveBeam(playerUUID)) return;
+                    int cost = JudgementAPI.getEnergyCost(player);
                     var mainHand = player.getMainHandItem();
                     if (!(mainHand.getItem() instanceof JudgementStaffItem)
-                            || !JudgementStaffItem.hasEnoughEnergy(mainHand)) {
+                            || JudgementAPI.getEnergy(player, mainHand) < cost) {
                         return;
                     }
 
@@ -137,7 +141,7 @@ public class BeamControlC2SPacket {
                         Vec3 horizontalDir = BeamMathHelper.getHorizontalDirection(player.getLookAngle());
                         fixedTarget = startCenter.add(horizontalDir.scale(Config.getSweepCircleRadius()));
                     } else {
-                        HitResult hitResult = player.pick(Config.getBombTargetMaxRange(), 1.0F, false);
+                        HitResult hitResult = player.pick(JudgementAPI.getTargetRange(player), 1.0F, false);
                         if (!(hitResult instanceof BlockHitResult blockHit)) return;
                         BlockPos blockPos = blockHit.getBlockPos();
                         startCenter = new Vec3(blockPos.getX() + 0.5, blockPos.getY() - 1.0, blockPos.getZ() + 0.5);
@@ -154,7 +158,7 @@ public class BeamControlC2SPacket {
                     beam.setPhase(BeamEntity.Phase.CHARGING);
                     beam.setPhaseTimer(0);
                     beam.setSourceStaffId(JudgementStaffItem.getOrCreateEnergyId(mainHand));
-                    beam.setDamagePerTick(JudgementStaffItem.getDamagePerTick(mainHand));
+                    beam.configure(player, mainHand, cost);
 
                     beam.setCenterPos(startCenter);
 
@@ -166,11 +170,11 @@ public class BeamControlC2SPacket {
                     }
 
                     beam.setPos(startCenter.x, startCenter.y, startCenter.z);
-                    if (!JudgementStaffItem.consumeEnergy(mainHand, JudgementStaffItem.ENERGY_COST)) {
+                    if (!JudgementAPI.consumeEnergy(player, mainHand, cost)) {
                         return;
                     }
                     if (!level.addFreshEntity(beam)) {
-                        JudgementStaffItem.restoreEnergy(mainHand, JudgementStaffItem.ENERGY_COST);
+                        JudgementAPI.restoreEnergy(player, mainHand, cost);
                         return;
                     }
                     BeamEntity.CHARGING_BEAMS.put(playerUUID, beam);
@@ -185,7 +189,7 @@ public class BeamControlC2SPacket {
                     }
                     if (mode == BeamEntity.Mode.BOMB) {
                         Vec3 start = player.getEyePosition(1.0F);
-                        Vec3 end = start.add(player.getLookAngle().scale(Config.getBombTargetMaxRange()));
+                        Vec3 end = start.add(player.getLookAngle().scale(JudgementAPI.getTargetRange(player)));
                         BeamMathHelper.findEntityOnLine(level, start, end, player)
                                 .ifPresent(beam::setFixedTargetPos);
                     } else if (mode == BeamEntity.Mode.SWEEP) {
@@ -207,6 +211,7 @@ public class BeamControlC2SPacket {
                 }
 
                 case KEY_STATE -> {
+                    if (keyDown && !BeamEntity.CHARGING_BEAMS.containsKey(playerUUID)) return;
                     BeamEntity beam = BeamEntity.CHARGING_BEAMS.get(playerUUID);
                     if (beam != null && beam.getMode() != mode) return;
                     BeamEntity.setKeyState(playerUUID, isLeftMode(mode), keyDown);

@@ -1,5 +1,6 @@
 package com.yiva.thejudgement.item;
 
+import com.yiva.thejudgement.api.JudgementAPI;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -45,7 +46,7 @@ public class JudgementStaffItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
-        if (!hasEnoughEnergy(stack)) {
+        if (JudgementAPI.getEnergy(player, stack) < JudgementAPI.getEnergyCost(player)) {
             return InteractionResultHolder.fail(stack);
         }
 
@@ -67,11 +68,11 @@ public class JudgementStaffItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         super.inventoryTick(stack, level, entity, slotId, isSelected);
-        if (level.isClientSide || !(entity instanceof Player) || level.getGameTime() % 20 != 0) {
+        if (level.isClientSide || !(entity instanceof net.minecraft.server.level.ServerPlayer player) || level.getGameTime() % 20 != 0) {
             return;
         }
 
-        restoreEnergy(stack, getRegenerationPerSecond(stack));
+        JudgementAPI.regenerate(player, stack);
     }
 
     @Override
